@@ -1,0 +1,5 @@
+Source File,Dest File,Processor Type,Content Type,Source File Size,Dest File Size,Build Seconds
+"C:/Users/anton/source/repos/Coursework/Coursework/Content/bullet.png","C:/Users/anton/source/repos/Coursework/Coursework/Content/bin/DesktopGL/Content/bullet.xnb","TextureProcessor","Texture2DContent",7425,5760085,0.2839605
+"C:/Users/anton/source/repos/Coursework/Coursework/Content/player.png","C:/Users/anton/source/repos/Coursework/Coursework/Content/bin/DesktopGL/Content/player.xnb","TextureProcessor","Texture2DContent",13985,481721,0.1280295
+"C:/Users/anton/source/repos/Coursework/Coursework/Content/wall.jpg","C:/Users/anton/source/repos/Coursework/Coursework/Content/bin/DesktopGL/Content/wall.xnb","TextureProcessor","Texture2DContent",23590,799321,0.1244375
+"C:/Users/anton/source/repos/Coursework/Coursework/Content/zombie.png","C:/Users/anton/source/repos/Coursework/Coursework/Content/bin/DesktopGL/Content/zombie.xnb","TextureProcessor","Texture2DContent",8575,315085,0.1692073

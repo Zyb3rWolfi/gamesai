@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Coursework/Coursework.csproj" />
+  <Project Path="MGGameLibrary/MGGameLibrary.csproj" />
+</Solution>
