@@ -56,9 +56,9 @@ namespace Coursework
                 new SeekBehaviour(Player),
             };
             _agent = new Agent(
-                new Vector2(100, 100),
+                new Vector2(600, 300),
                 0,
-                new TruncatedSumSteeringBehaviour(behaviours, 25f),
+                new TruncatedSumSteeringBehaviour(behaviours, 305f),
                 this);
             Components.Add(_agent);
 
@@ -114,7 +114,7 @@ namespace Coursework
             
             Rectangle rect = new Rectangle(100, 100, 150, 150);
             _spriteBatch.Draw(_wallTexture, rect, Color.White);
-            _spriteBatch.Draw(_zombieTexture, _agent.Position, rect, Color.White );
+            _spriteBatch.Draw(_zombieTexture, new Rectangle((int)_agent.Position.X, (int)_agent.Position.Y, 150, 150), Color.White);
             
             _spriteBatch.End();
             base.Draw(gameTime);

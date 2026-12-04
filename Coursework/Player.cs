@@ -71,7 +71,10 @@ namespace Coursework
             }
             
             _previousX = _rectangle.X;
- 
+
+            // Keep the seek target in sync with where the player actually is
+            TargetPosition = new Vector2(_rectangle.X, _rectangle.Y);
+
             base.Update(gameTime);
         }
 

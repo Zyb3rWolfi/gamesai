@@ -40,3 +40,4 @@ C:\Users\anton\source\repos\Coursework\Coursework\bin\Debug\net9.0\MGGameLibrary
 C:\Users\anton\source\repos\Coursework\Coursework\bin\Debug\net9.0\Content\bullet.xnb
 C:\Users\anton\source\repos\Coursework\Coursework\bin\Debug\net9.0\Content\wall.xnb
 C:\Users\anton\source\repos\Coursework\Coursework\bin\Debug\net9.0\Content\zombie.xnb
+C:\Users\anton\source\repos\Coursework\Coursework\obj\Debug\net9.0\Coursework.sourcelink.json

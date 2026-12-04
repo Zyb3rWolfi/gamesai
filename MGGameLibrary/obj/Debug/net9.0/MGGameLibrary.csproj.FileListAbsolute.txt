@@ -24,3 +24,4 @@ C:\Users\anton\source\repos\Coursework\MGGameLibrary\obj\Debug\net9.0\MGGameLibr
 C:\Users\anton\source\repos\Coursework\MGGameLibrary\obj\Debug\net9.0\refint\MGGameLibrary.dll
 C:\Users\anton\source\repos\Coursework\MGGameLibrary\obj\Debug\net9.0\MGGameLibrary.pdb
 C:\Users\anton\source\repos\Coursework\MGGameLibrary\obj\Debug\net9.0\ref\MGGameLibrary.dll
+C:\Users\anton\source\repos\Coursework\MGGameLibrary\obj\Debug\net9.0\MGGameLibrary.sourcelink.json

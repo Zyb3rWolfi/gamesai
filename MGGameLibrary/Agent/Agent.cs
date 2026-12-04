@@ -8,9 +8,19 @@ public class Agent : GameComponent
     private readonly PhysicsObject _physicsObject;
     SteeringBehaviour _steeringBehaviour;
     public float Heading;
-    public float MaxSpeed { get; set; }
-    public Vector2 Position { get; set; }
-    public Vector2 Velocity { get; set; }
+    public float MaxSpeed { get; set; } = 100f;
+
+    // Forward to the physics object so the agent's position/velocity actually change
+    public Vector2 Position
+    {
+        get => _physicsObject.Position;
+        set => _physicsObject.Position = value;
+    }
+    public Vector2 Velocity
+    {
+        get => _physicsObject.Velocity;
+        set => _physicsObject.Velocity = value;
+    }
 
     public Agent(Vector2 position, float heading, SteeringBehaviour steeringBehaviour, Game game) : base(game)
     {
