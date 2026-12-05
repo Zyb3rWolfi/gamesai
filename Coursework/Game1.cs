@@ -46,6 +46,8 @@ namespace Coursework
         WaveManager _waveManager;
         
         LevelMap _levelMap;
+        Texture2D _pixel;          // 1x1 white texture for debug lines
+        bool _showPaths = true;    // toggle with F1
 
         public Game1()
         {
@@ -73,13 +75,15 @@ namespace Coursework
             _zombieTexture = Content.Load<Texture2D>("zombie");
             _font = Content.Load<SpriteFont>("font");
             _floorTexture = Content.Load<Texture2D>("floor");
+            _pixel = new Texture2D(GraphicsDevice, 1, 1);
+            _pixel.SetData(new[] { Color.White });
 
             // Player must exist before the zombies target it
             Player = new Player(_playerTexture, this);
             Components.Add(Player);
             _levelMap = new LevelMap(level);
             Player.Position = _levelMap.PlayerSpawn;
-            _waveManager = new WaveManager(this, Player, _zombieTexture, _levelMap.ZombieSpawns);
+            _waveManager = new WaveManager(this, Player, _zombieTexture, _levelMap);
             Components.Add(_waveManager);
 
             // TODO: use this.Content to load your game content here
@@ -104,6 +108,9 @@ namespace Coursework
                     Components.Add(bullet);
                 }
             }
+
+            if (currentKeyboardState.IsKeyDown(Keys.F1) && !_previousKeyboardState.IsKeyDown(Keys.F1))
+                _showPaths = !_showPaths;
 
             if (currentKeyboardState.IsKeyDown(Keys.R) && !_previousKeyboardState.IsKeyDown(Keys.R))
             {
@@ -163,6 +170,8 @@ namespace Coursework
             _spriteBatch.Begin();
             
             _levelMap.Draw(_spriteBatch, _wallTexture, _floorTexture);
+            if (_showPaths)
+                DrawZombiePaths();
             _spriteBatch.DrawString(_font, "Player Health: " + Player.Health, new Vector2(10, 10), Color.White);
             _spriteBatch.DrawString(_font, "Wave: " + _waveManager.WaveNumber + "   Zombies left: " + _waveManager.ZombiesRemaining, new Vector2(10, 40), Color.White);
             if (!_waveManager.IsWaveInProgress)
@@ -186,6 +195,34 @@ namespace Coursework
             base.Draw(gameTime);
         }
         
+        // Draws each zombie's A* path: grey for waypoints already passed, red for the rest,
+        // and a yellow line to the waypoint it's currently steering towards
+        private void DrawZombiePaths()
+        {
+            foreach (Zombie zombie in _waveManager.Zombies)
+            {
+                List<Vector2> path = zombie.Path;
+                for (int i = 0; i < path.Count; i++)
+                {
+                    Color colour = i < zombie.PathIndex ? Color.Gray : Color.Red;
+                    if (i > 0)
+                        DrawLine(path[i - 1], path[i], colour, 2);
+                    _spriteBatch.Draw(_pixel, new Rectangle((int)path[i].X - 4, (int)path[i].Y - 4, 8, 8), colour);
+                }
+
+                if (zombie.PathIndex < path.Count)
+                    DrawLine(zombie.Centre, path[zombie.PathIndex], Color.Yellow, 2);
+            }
+        }
+
+        private void DrawLine(Vector2 start, Vector2 end, Color colour, int thickness)
+        {
+            Vector2 edge = end - start;
+            float angle = MathF.Atan2(edge.Y, edge.X);
+            _spriteBatch.Draw(_pixel, start, null, colour, angle, new Vector2(0, 0.5f),
+                new Vector2(edge.Length(), thickness), SpriteEffects.None, 0f);
+        }
+
         private void HandleDestroy(object sender, EventArgs e)
         {
             if (sender is Bullet bullet)

@@ -46,16 +46,18 @@ internal class WaveManager : GameComponent
     private float _waveDelayTimer;
     
     List<Vector2> _spawnPoints;
+    LevelMap _level;
 
     public float MinSpawnDistance { get; set; } = 400f;
 
-    public WaveManager(Game game, Player player, Texture2D zombieTexture, List<Vector2> spawnPoints) : base(game)
+    public WaveManager(Game game, Player player, Texture2D zombieTexture, LevelMap level) : base(game)
     {
         _player = player;
         _zombieTexture = zombieTexture;
         WaveNumber = 0;
         _waveDelayTimer = TimeBetweenWaves;
-        _spawnPoints = spawnPoints;
+        _spawnPoints = level.ZombieSpawns;
+        _level = level;
     }
 
     public void StartWave()
@@ -108,7 +110,7 @@ internal class WaveManager : GameComponent
 
     private void SpawnZombie()
     {
-        Zombie zombie = new Zombie(GetSpawnPosition(), _player, _zombieTexture, Game);
+        Zombie zombie = new Zombie(GetSpawnPosition(), _player, _zombieTexture,_level, Game);
         zombie.MaxSpeed = BaseZombieSpeed + (WaveNumber - 1) * SpeedIncreasePerWave;
         Zombies.Add(zombie);
         Game.Components.Add(zombie);

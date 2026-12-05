@@ -15,6 +15,8 @@ public class LevelMap
     public List<Obstacle> Obstacles = new ();
     public List<Vector2> ZombieSpawns = new();
     public Vector2 PlayerSpawn;
+    public NavMesh NavMesh { get; set; }
+    private NavMeshNode[,] _nodes;
     
     public int Columns => Tiles.GetLength(0);
     public int Rows => Tiles.GetLength(1);
@@ -49,6 +51,8 @@ public class LevelMap
                 }
             }
         }
+
+        BuildNavMesh();
     }
 
     public void Draw(SpriteBatch sb, Texture2D wall, Texture2D floor)
@@ -61,5 +65,66 @@ public class LevelMap
                 sb.Draw(Tiles[c, r] == Tile.TileType.WALL ? wall : floor, rect, Color.White);
             }
         }
+    }
+    
+    private void BuildNavMesh()
+    {
+        NavMesh = new NavMesh();
+        _nodes = new NavMeshNode[Columns, Rows];
+
+        // Pass 1: a node for every tile that isn't a wall
+        for (int c = 0; c < Columns; c++)
+        {
+            for (int r = 0; r < Rows; r++)
+            {
+                if (Tiles[c, r] == Tile.TileType.WALL) continue;
+
+                _nodes[c, r] = new NavMeshNode(
+                    new Rectangle(c * TileSize, r * TileSize, TileSize, TileSize), Color.White);
+                NavMesh.Graph.AddNode(_nodes[c, r]);
+            }
+        }
+
+        // Pass 2: connect each node to its neighbours (4 straight + 4 diagonal)
+        int[] dx = { 1, -1, 0, 0, 1, 1, -1, -1 };
+        int[] dy = { 0, 0, 1, -1, 1, -1, 1, -1 };
+
+        for (int c = 0; c < Columns; c++)
+        {
+            for (int r = 0; r < Rows; r++)
+            {
+                if (_nodes[c, r] == null) continue;
+
+                for (int d = 0; d < 8; d++)
+                {
+                    int nc = c + dx[d];
+                    int nr = r + dy[d];
+                    if (GetNode(nc, nr) == null) continue;
+
+                    // Diagonal only if both side tiles are open – stops corner cutting through walls
+                    bool diagonal = dx[d] != 0 && dy[d] != 0;
+                    if (diagonal && (GetNode(nc, r) == null || GetNode(c, nr) == null)) continue;
+
+                    float cost = diagonal ? 1.414f : 1f;   // diagonals are √2 longer
+                    NavMesh.Graph.AddEdge(_nodes[c, r], new NavMeshEdge(cost), _nodes[nc, nr]);
+                }
+            }
+        }
+    }
+    private NavMeshNode GetNode(int column, int row)
+    {
+        if (column < 0 || column >= Columns || row < 0 || row >= Rows) return null;
+        return _nodes[column, row];
+    }
+
+    public bool IsWalkable(Vector2 position)
+    {
+        return GetNode((int)(position.X / TileSize), (int)(position.Y / TileSize)) != null;
+    }
+
+    public List<Vector2> FindPath(Vector2 from, Vector2 to)
+    {
+        if (!IsWalkable(from) || !IsWalkable(to)) return new List<Vector2>();
+        return NavMesh.GetAStarPath((from, to));
     }
 }
