@@ -41,3 +41,5 @@ C:\Users\anton\source\repos\Coursework\Coursework\bin\Debug\net9.0\Content\bulle
 C:\Users\anton\source\repos\Coursework\Coursework\bin\Debug\net9.0\Content\wall.xnb
 C:\Users\anton\source\repos\Coursework\Coursework\bin\Debug\net9.0\Content\zombie.xnb
 C:\Users\anton\source\repos\Coursework\Coursework\obj\Debug\net9.0\Coursework.sourcelink.json
+C:\Users\anton\source\repos\Coursework\Coursework\bin\Debug\net9.0\Content\font.xnb
+C:\Users\anton\source\repos\Coursework\Coursework\bin\Debug\net9.0\Content\floor.xnb

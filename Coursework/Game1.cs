@@ -1,32 +1,57 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices.Marshalling;
 using MGGameLibrary;
 using MGGameLibrary.Agent;
 using MGGameLibrary.Shapes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Coursework.Wave;
 
 namespace Coursework
 {
     public class Game1 : Game
     {
+        
+        string[] level =
+        {
+            "####################",
+            "#Z.......##.......Z#",
+            "#..................#",
+            "#..###........###..#",
+            "#..#............#..#",
+            "#Z.......P........Z#",
+            "#..#............#..#",
+            "#..###........###..#",
+            "#..................#",
+            "#Z.......##.......Z#",
+            "####################",
+        };
+        
         private GraphicsDeviceManager _graphics;
         private SpriteBatch _spriteBatch;
         private Texture2D _playerTexture;
         private Texture2D _bulletTexture;
         private Texture2D _wallTexture;
         private Texture2D _zombieTexture;
+        private SpriteFont _font;
+        private Texture2D _floorTexture;
+        
         Player Player;
         private List<Bullet> _bullets = new List<Bullet>();
         KeyboardState _previousKeyboardState;
         MouseState mouseState;
         Obstacle _obstacle;
-        Agent _agent;
+        WaveManager _waveManager;
+        
+        LevelMap _levelMap;
 
         public Game1()
         {
             _graphics = new GraphicsDeviceManager(this);
+            _graphics.PreferredBackBufferWidth = 1280;
+            _graphics.PreferredBackBufferHeight = 720;
             Content.RootDirectory = "Content";
             IsMouseVisible = true;
         }
@@ -46,21 +71,16 @@ namespace Coursework
             _bulletTexture = Content.Load<Texture2D>("bullet");
             _wallTexture = Content.Load<Texture2D>("wall");
             _zombieTexture = Content.Load<Texture2D>("zombie");
+            _font = Content.Load<SpriteFont>("font");
+            _floorTexture = Content.Load<Texture2D>("floor");
 
-            // Player must exist before the seek behaviour targets it
+            // Player must exist before the zombies target it
             Player = new Player(_playerTexture, this);
             Components.Add(Player);
-
-            List<SteeringBehaviour> behaviours = new List<SteeringBehaviour>
-            {
-                new SeekBehaviour(Player),
-            };
-            _agent = new Agent(
-                new Vector2(600, 300),
-                0,
-                new TruncatedSumSteeringBehaviour(behaviours, 305f),
-                this);
-            Components.Add(_agent);
+            _levelMap = new LevelMap(level);
+            Player.Position = _levelMap.PlayerSpawn;
+            _waveManager = new WaveManager(this, Player, _zombieTexture, _levelMap.ZombieSpawns);
+            Components.Add(_waveManager);
 
             // TODO: use this.Content to load your game content here
         }
@@ -78,23 +98,58 @@ namespace Coursework
             {
                 Vector2 mousePos = new Vector2(mouseState.X, mouseState.Y);
                 Bullet bullet = Player.gun.FireBullet(mousePos);
-                _bullets.Add(bullet);
-                Components.Add(bullet);
+                if (bullet != null)
+                {
+                    _bullets.Add(bullet);
+                    Components.Add(bullet);
+                }
             }
+
+            if (currentKeyboardState.IsKeyDown(Keys.R) && !_previousKeyboardState.IsKeyDown(Keys.R))
+            {
+                Player.gun.StartReload();
+            }
+
+            Player.gun.Update(gameTime);
             
             _previousKeyboardState = currentKeyboardState;
             
             base.Update(gameTime);
 
+            
             Vector2 collisionNormal = Vector2.Zero;
             
             for (int i = _bullets.Count - 1; i >= 0; i--)
             {
                 Bullet bullet = _bullets[i];
-                if (_obstacle.CollidesWith(bullet, ref collisionNormal))
+                foreach (Obstacle wall in _levelMap.Obstacles)
                 {
-                    Console.WriteLine("Collision!");
-                    HandleDestroy(bullet, EventArgs.Empty);
+                    if (wall.CollidesWith(bullet))
+                    {
+                        HandleDestroy(bullet, EventArgs.Empty);
+                        continue;
+                    }
+                }
+
+
+                foreach (Zombie zombie in _waveManager.Zombies)
+                {
+                    if (zombie.IsAlive && bullet.CollidesWith(zombie))
+                    {
+                        zombie.TakeDamage(25);
+                        HandleDestroy(bullet, EventArgs.Empty); // remove it so it only hits once
+                        break;
+                    }
+                }
+            }
+
+            // Zombie vs player - checked once per frame, independent of bullets.
+            // Player's invulnerability window stops this hitting every single frame.
+            foreach (Zombie zombie in _waveManager.Zombies)
+            {
+                if (zombie.IsAlive && Player.IsAlive && zombie.CollidesWith(Player, ref collisionNormal))
+                {
+                    Player.TakeDamage(25);
                 }
             }
         }
@@ -106,15 +161,26 @@ namespace Coursework
             // TODO: Add your drawing code here
 
             _spriteBatch.Begin();
+            
+            _levelMap.Draw(_spriteBatch, _wallTexture, _floorTexture);
+            _spriteBatch.DrawString(_font, "Player Health: " + Player.Health, new Vector2(10, 10), Color.White);
+            _spriteBatch.DrawString(_font, "Wave: " + _waveManager.WaveNumber + "   Zombies left: " + _waveManager.ZombiesRemaining, new Vector2(10, 40), Color.White);
+            if (!_waveManager.IsWaveInProgress)
+                _spriteBatch.DrawString(_font, "Next wave in " + Math.Ceiling(_waveManager.TimeUntilNextWave), new Vector2(10, 70), Color.White);
 
+            _spriteBatch.DrawString(_font, $"Ammo:{Player.gun._currentBullets}/ {Player.gun._capacity}", new Vector2(10, 300), Color.White);
+            if (Player.gun.IsReloading)
+            {
+                _spriteBatch.DrawString(_font, "Reloading...", new Vector2(10, 100), Color.White);
+            }
+            else
+            {
+                _spriteBatch.DrawString(_font, "Press R to reload", new Vector2(10, 100), Color.White);
+            }
             foreach (Bullet bullet in _bullets)
             {
                 _spriteBatch.Draw(_bulletTexture, bullet.bounds, Color.White);
             }
-            
-            Rectangle rect = new Rectangle(100, 100, 150, 150);
-            _spriteBatch.Draw(_wallTexture, rect, Color.White);
-            _spriteBatch.Draw(_zombieTexture, new Rectangle((int)_agent.Position.X, (int)_agent.Position.Y, 150, 150), Color.White);
             
             _spriteBatch.End();
             base.Draw(gameTime);

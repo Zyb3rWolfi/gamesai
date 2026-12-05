@@ -3,11 +3,11 @@ using Microsoft.Xna.Framework;
 
 namespace MGGameLibrary
 {
+    
     // An interface representing a collidable object in the game.
     public interface ICollidable
     {
         Shape Shape { get; }
-
         // A method to check for collision with another ICollidable object.
         bool CollidesWith(ICollidable other)
         {

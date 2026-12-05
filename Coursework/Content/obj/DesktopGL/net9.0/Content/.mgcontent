@@ -5,11 +5,15 @@
   <Config />
   <SourceFiles>
     <File>C:/Users/anton/source/repos/Coursework/Coursework/Content/bullet.png</File>
+    <File>C:/Users/anton/source/repos/Coursework/Coursework/Content/floor.png</File>
+    <File>C:/Users/anton/source/repos/Coursework/Coursework/Content/font.spritefont</File>
     <File>C:/Users/anton/source/repos/Coursework/Coursework/Content/player.png</File>
     <File>C:/Users/anton/source/repos/Coursework/Coursework/Content/wall.jpg</File>
     <File>C:/Users/anton/source/repos/Coursework/Coursework/Content/zombie.png</File>
   </SourceFiles>
   <DestFiles>
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
     <File xsi:nil="true" />
     <File xsi:nil="true" />
     <File xsi:nil="true" />

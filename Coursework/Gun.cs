@@ -10,6 +10,13 @@ namespace Coursework;
 public class Gun : GameComponent
 {
     public Rectangle Bounds;
+    public float ReloadTime => 3f;
+    public bool IsReloading { get; private set; }
+    private float _reloadTimer;
+    private float _fireRate = 0.2f;
+    public int _capacity = 8;
+    public int _currentBullets = 8;
+    
     public Gun(Rectangle bounds,Game game) : base(game)
     {
         Bounds = bounds;
@@ -17,12 +24,37 @@ public class Gun : GameComponent
     
     public Bullet FireBullet(Vector2 mousePosition)
     {
+        if (IsReloading || _currentBullets <= 0) return null;
+        
+        _currentBullets--;
         Bullet bullet = new Bullet(
             new Vector2(Bounds.Center.X, Bounds.Top),
             mousePosition,
             Game);
         
         return bullet;
+    }
+
+    // Begins a reload; ignored if already reloading or the magazine is full
+    public void StartReload()
+    {
+        if (IsReloading || _currentBullets == _capacity) return;
+        IsReloading = true;
+        _reloadTimer = 0f;
+    }
+
+    public override void Update(GameTime gameTime)
+    {
+        if (IsReloading)
+        {
+            _reloadTimer += (float)gameTime.ElapsedGameTime.TotalSeconds;
+            if (_reloadTimer >= ReloadTime)
+            {
+                _currentBullets = _capacity;
+                IsReloading = false;
+            }
+        }
+        base.Update(gameTime);
     }
 }
 
@@ -51,7 +83,8 @@ public class Bullet : GameComponent, ICollidable
         get => new Rectangle((int)Position.X, (int)Position.Y, 50, 50);
     }
 
-    public Shape Shape => new Circle(Position, 25);
+    // Position is the top-left of the 50x50 sprite, so centre the circle on the sprite
+    public Shape Shape => new Circle(Position + new Vector2(25, 25), 25);
 
     public override void Update(GameTime gameTime)
     {
@@ -59,6 +92,7 @@ public class Bullet : GameComponent, ICollidable
         Position += (float)gameTime.ElapsedGameTime.TotalSeconds * Velocity;
     }
     
+    // Only answers "are we touching?" - what happens on a hit is decided in Game1
     public bool CollidesWith(ICollidable other)
     {
         Vector2 collisionNormal = Vector2.Zero;
