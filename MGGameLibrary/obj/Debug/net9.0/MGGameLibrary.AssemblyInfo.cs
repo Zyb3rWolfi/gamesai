@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MGGameLibrary")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ce5c9715d89014307334f4b620a3240790dd60a4")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8741d677041fdf3ffab714663c1dc1f21b25d2f3")]
 [assembly: System.Reflection.AssemblyProductAttribute("MGGameLibrary")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MGGameLibrary")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -80,11 +80,11 @@ public class Bullet : GameComponent, ICollidable
     
     public Rectangle bounds
     {
-        get => new Rectangle((int)Position.X, (int)Position.Y, 50, 50);
+        get => new Rectangle((int)Position.X, (int)Position.Y, 25, 25);
     }
 
-    // Position is the top-left of the 50x50 sprite, so centre the circle on the sprite
-    public Shape Shape => new Circle(Position + new Vector2(25, 25), 25);
+    // Position is the top-left of the 25x25 sprite, so centre the circle on the sprite
+    public Shape Shape => new Circle(Position + new Vector2(12.5f, 12.5f), 12.5f);
 
     public override void Update(GameTime gameTime)
     {

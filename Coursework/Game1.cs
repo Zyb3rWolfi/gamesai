@@ -17,15 +17,15 @@ namespace Coursework
         string[] level =
         {
             "####################",
-            "#Z.......##.......Z#",
-            "#..................#",
-            "#..###........###..#",
-            "#..#............#..#",
-            "#Z.......P........Z#",
-            "#..#............#..#",
-            "#..###........###..#",
-            "#..................#",
-            "#Z.......##.......Z#",
+            "#Z,,,,,,,,,,,,,,,,Z#",
+            "#,,##B###########,,#",
+            "#,,#....#.......#,,#",
+            "#,,#....#.......B,,#",
+            "#Z,B..P.#.......B,Z#",
+            "#,,#....###.....#,,#",
+            "#,,#............#,,#",
+            "#,,##############,,#",
+            "#Z,,,,,,,,,,,,,,,,Z#",
             "####################",
         };
         
@@ -44,6 +44,7 @@ namespace Coursework
         MouseState mouseState;
         Obstacle _obstacle;
         WaveManager _waveManager;
+        public Camera Camera { get; set; }
         
         LevelMap _levelMap;
         Texture2D _pixel;          // 1x1 white texture for debug lines
@@ -77,14 +78,18 @@ namespace Coursework
             _floorTexture = Content.Load<Texture2D>("floor");
             _pixel = new Texture2D(GraphicsDevice, 1, 1);
             _pixel.SetData(new[] { Color.White });
+            _levelMap = new LevelMap(level);
+
 
             // Player must exist before the zombies target it
-            Player = new Player(_playerTexture, this);
+            Player = new Player(_playerTexture, _levelMap,this);
             Components.Add(Player);
-            _levelMap = new LevelMap(level);
             Player.Position = _levelMap.PlayerSpawn;
             _waveManager = new WaveManager(this, Player, _zombieTexture, _levelMap);
             Components.Add(_waveManager);
+            
+            Camera = new Camera(GraphicsDevice);
+            Camera.Position = Player.Position;
 
             // TODO: use this.Content to load your game content here
         }
@@ -96,11 +101,26 @@ namespace Coursework
 
             // TODO: Add your update logic here
             
+            Camera.Follow(Player.Centre, (float)gameTime.ElapsedGameTime.TotalSeconds, _levelMap.Bounds);
+            
             KeyboardState currentKeyboardState = Keyboard.GetState();
+
+            if (currentKeyboardState.IsKeyDown(Keys.E))
+            {
+                foreach (Barricade b in _levelMap.Barricades)
+                {
+                    Vector2 centre = b.Bounds.Center.ToVector2();
+                    if (Vector2.Distance(Player.Centre, centre) < 100 && b.Health < b.MaxHealth)
+                    {
+                        b.Repair(1);
+                        break;
+                    }
+                }
+            }
             
             if (currentKeyboardState.IsKeyDown(Keys.Space) && !_previousKeyboardState.IsKeyDown(Keys.Space))
             {
-                Vector2 mousePos = new Vector2(mouseState.X, mouseState.Y);
+                Vector2 mousePos = Camera.ScreenToWorld(new Vector2(mouseState.X, mouseState.Y));
                 Bullet bullet = Player.gun.FireBullet(mousePos);
                 if (bullet != null)
                 {
@@ -129,13 +149,19 @@ namespace Coursework
             for (int i = _bullets.Count - 1; i >= 0; i--)
             {
                 Bullet bullet = _bullets[i];
+                bool hitWall = false;
                 foreach (Obstacle wall in _levelMap.Obstacles)
                 {
                     if (wall.CollidesWith(bullet))
                     {
-                        HandleDestroy(bullet, EventArgs.Empty);
-                        continue;
+                        hitWall = true;
+                        break;
                     }
+                }
+                if (hitWall)
+                {
+                    HandleDestroy(bullet, EventArgs.Empty);
+                    continue; // skip the zombie checks for this bullet
                 }
 
 
@@ -167,11 +193,18 @@ namespace Coursework
 
             // TODO: Add your drawing code here
 
-            _spriteBatch.Begin();
-            
+            _spriteBatch.Begin(transformMatrix:Camera.Transform, samplerState: SamplerState.PointClamp);
             _levelMap.Draw(_spriteBatch, _wallTexture, _floorTexture);
+            foreach (Bullet bullet in _bullets)
+            {
+                _spriteBatch.Draw(_bulletTexture, bullet.bounds, Color.White);
+            }
             if (_showPaths)
                 DrawZombiePaths();
+            _spriteBatch.End();
+            
+            _spriteBatch.Begin();
+            
             _spriteBatch.DrawString(_font, "Player Health: " + Player.Health, new Vector2(10, 10), Color.White);
             _spriteBatch.DrawString(_font, "Wave: " + _waveManager.WaveNumber + "   Zombies left: " + _waveManager.ZombiesRemaining, new Vector2(10, 40), Color.White);
             if (!_waveManager.IsWaveInProgress)
@@ -185,10 +218,6 @@ namespace Coursework
             else
             {
                 _spriteBatch.DrawString(_font, "Press R to reload", new Vector2(10, 100), Color.White);
-            }
-            foreach (Bullet bullet in _bullets)
-            {
-                _spriteBatch.Draw(_bulletTexture, bullet.bounds, Color.White);
             }
             
             _spriteBatch.End();

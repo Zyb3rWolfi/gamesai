@@ -61,7 +61,8 @@ public abstract class Entity : DrawableGameComponent, ICollidable
 
     public override void Draw(GameTime gameTime)
     {
-        _spriteBatch.Begin();
+        var camera = ((Game1)Game).Camera;
+        _spriteBatch.Begin(transformMatrix: camera.Transform, samplerState: SamplerState.PointClamp);
         _spriteBatch.Draw(_texture2D, Bounds, null, Color.White, 0f, Vector2.Zero, _spriteEffects, 0f);
         _spriteBatch.End();
         base.Draw(gameTime);

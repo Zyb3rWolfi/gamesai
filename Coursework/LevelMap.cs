@@ -14,9 +14,11 @@ public class LevelMap
     public Tile.TileType[,] Tiles;
     public List<Obstacle> Obstacles = new ();
     public List<Vector2> ZombieSpawns = new();
+    public List<Barricade> Barricades = new();
     public Vector2 PlayerSpawn;
     public NavMesh NavMesh { get; set; }
     private NavMeshNode[,] _nodes;
+    public Rectangle Bounds => new Rectangle(0, 0, Columns * TileSize, Rows * TileSize);
     
     public int Columns => Tiles.GetLength(0);
     public int Rows => Tiles.GetLength(1);
@@ -48,6 +50,9 @@ public class LevelMap
                     case 'Z':
                         ZombieSpawns.Add(centre);
                         break;
+                    case 'B':
+                        Barricades.Add((new Barricade(topLeft,new Point(TileSize, TileSize))));
+                        break;
                 }
             }
         }
@@ -57,13 +62,22 @@ public class LevelMap
 
     public void Draw(SpriteBatch sb, Texture2D wall, Texture2D floor)
     {
+        
         for (int c = 0; c < Columns; c++)
         {
             for (int r = 0; r < Rows; r++)
             {
+                Color tint = Tiles[c, r] == Tile.TileType.EMPTY ? Color.DarkOliveGreen : Color.White;
                 var rect = new Rectangle(c * TileSize, r * TileSize, TileSize, TileSize);
-                sb.Draw(Tiles[c, r] == Tile.TileType.WALL ? wall : floor, rect, Color.White);
+                sb.Draw(Tiles[c, r] == Tile.TileType.WALL ? wall : floor, rect, tint);
             }
+        }
+
+        foreach (Barricade b in Barricades)
+        {
+            if (b.isBroken) continue;
+            float t = b.Health / b.MaxHealth;
+            sb.Draw(wall, b.Bounds, Color.Lerp(Color.Black, Color.SaddleBrown, t));
         }
     }
     

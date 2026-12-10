@@ -30,7 +30,7 @@ internal class WaveManager : GameComponent
     public int BaseZombieCount { get; set; } = 3;
     public int ZombiesAddedPerWave { get; set; } = 2;
     public float SpawnInterval { get; set; } = 1.0f;     // seconds between individual spawns
-    public float TimeBetweenWaves { get; set; } = 3.0f;  // break after a wave is cleared
+    public float TimeBetweenWaves { get; set; } = 20.0f;  // break after a wave is cleared
     public float BaseZombieSpeed { get; set; } = 150f;
     public float SpeedIncreasePerWave { get; set; } = 10f;
     public float SpawnMargin { get; set; } = 150f;       // how far off-screen zombies appear
