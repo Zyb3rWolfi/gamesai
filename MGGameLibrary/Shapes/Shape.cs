@@ -52,16 +52,21 @@ namespace MGGameLibrary.Shapes
 
         public static bool Intersects(Circle c1, Circle c2, ref Vector2 collisionNormal)
         {
-            float distanceSquared = Vector2.DistanceSquared(c1.Centre, c2.Centre);
-            float radiusSum = c1.Radius + c2.Radius;
-            bool collision = distanceSquared <= radiusSum * radiusSum;
+            Vector2 diff  = c1.Centre - c2.Centre; // Difference between the two circles
+            float distance = diff.Length(); // How far apart they are
+            float radiusSum = c1.Radius + c2.Radius; // how far they are supposed to be apart
 
-            if (collision && distanceSquared > float.Epsilon)
+            if (distance >= radiusSum)
             {
-                collisionNormal = Vector2.Normalize(c1.Centre - c2.Centre);
+                collisionNormal = Vector2.Zero;
+                return false;
             }
-
-            return collision;
+            
+            float depth = radiusSum - distance; // How much they overlap
+            Vector2 direction = distance > 0.0001f ? diff / distance : -Vector2.UnitY;
+            
+            collisionNormal = direction * depth; // The normal of the collision
+            return true;
         }
 
         public static bool Intersects(LineSegment line, Circle circle)
@@ -184,10 +189,15 @@ namespace MGGameLibrary.Shapes
 
         // If the other shape is a circle, we can check for intersection using the static Intersects method.
         public override bool Intersects(Shape other, ref Vector2 collisionNormal) => other.IntersectsCircle(this, ref collisionNormal);
-        public override bool IntersectsCircle(Circle other, ref Vector2 collisionNormal) => Intersects(this, other, ref collisionNormal);
+        public override bool IntersectsCircle(Circle other, ref Vector2 collisionNormal) => Intersects(other, this, ref collisionNormal);
 
 
-        public override bool IntersectsSquare(Square other, ref Vector2 collisionNormal) => other.IntersectsCircle(this, ref collisionNormal);
+        public override bool IntersectsSquare(Square other, ref Vector2 collisionNormal)
+        {
+            bool hit = other.IntersectsCircle(this, ref collisionNormal);
+            collisionNormal = -collisionNormal;
+            return hit;
+        }
         public override bool IntersectsTriangle(Triangle other, ref Vector2 collisionNormal) => throw UnsupportedIntersection(this, other);
         public override bool IntersectLineSegment(LineSegment line, ref Vector2 collisionNormal) => line.IntersectsCircle(this, ref collisionNormal);
     }
@@ -249,7 +259,24 @@ namespace MGGameLibrary.Shapes
         }
         public override bool IntersectsSquare(Square other, ref Vector2 collisionNormal)
         {
-            throw UnsupportedIntersection(this, other);
+            Vector2 delta = other.Centre - Centre; // From the box towards the centre
+            float halfSum = (Size + other.Size) / 2f; // Centre distance when touching
+            
+            float overlapX = halfSum - Math.Abs(delta.X);
+            float overlapY = halfSum - Math.Abs(delta.Y);
+
+            if (overlapX <= 0f && overlapY <= 0f)
+            {
+                collisionNormal = Vector2.Zero;
+                return true;
+            }
+
+            if (overlapX < overlapY)                        // X is the shorter way out
+                collisionNormal = new Vector2(delta.X >= 0 ? overlapX : -overlapX, 0);
+            else                                            // Y is the shorter way out
+                collisionNormal = new Vector2(0, delta.Y >= 0 ? overlapY : -overlapY);
+
+            return true;  
         }
         public override bool IntersectsTriangle(Triangle other, ref Vector2 collisionNormal) => throw UnsupportedIntersection(this, other);
         public override bool IntersectLineSegment(LineSegment line, ref Vector2 collisionNormal) => throw UnsupportedIntersection(this, line);
