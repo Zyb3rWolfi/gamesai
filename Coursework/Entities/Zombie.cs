@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
+using MGGameLibrary;
 using MGGameLibrary.Agent;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -9,9 +11,14 @@ namespace Coursework;
 public class Zombie : Entity
 {
     private readonly Agent _agent;
-
+    private readonly FiniteStateMachine<IState, IStateTransition> _fsm;
+    private Vector2 _destination;
+    public string StateName => _fsm.CurrentState.GetType().Name;
+    public const float SightRange = 350f;
+    
     private readonly ITargetable _target;
     private readonly LevelMap _map;
+    private readonly List<Zombie> _allZombies;
     private readonly SimpleTargetable _waypoint;  
     private List<Vector2> _path = new List<Vector2>();
     private int _pathIndex;
@@ -21,20 +28,42 @@ public class Zombie : Entity
     private const float RepathInterval = 0.5f;
     private const float WaypointReachedDistance = LevelMap.TileSize / 2f;
     private const float MaxSteeringForce = 1200f;
+    private const float SeparationRadius = 70f;  // zombies are 50px wide
+    private const float SeparationWeight = 3f;   // higher = stronger push apart
+    
+    public LevelMap Map => _map;
+    public Agent Agent => _agent;
+    public ITargetable Target => _target;
+    
     public List<Vector2> Path => _path;
     public int PathIndex => _pathIndex;
-    public Zombie(Vector2 position, ITargetable target, Texture2D texture,LevelMap level, Game game)
+    public Zombie(Vector2 position, ITargetable target, Texture2D texture,LevelMap level, List<Zombie> allZombies, Game game)
         : base(game, texture, position, new Point(50, 50))
     {
         _target = target;
         _map = level;
+        _allZombies = allZombies;
         _waypoint = new SimpleTargetable(Centre);
         List<SteeringBehaviour> behaviours = new List<SteeringBehaviour>
         {
             new SeekBehaviour(_waypoint),
+            new SeparationBehaviour(() => allZombies.Select(z => z.Agent), SeparationRadius, SeparationWeight),
         };
         _repathTimer = Random.Shared.NextSingle() * RepathInterval;
         _agent = new Agent(Centre, 0, new TruncatedSumSteeringBehaviour(behaviours, MaxSteeringForce), game);
+        
+        var breakIn = new BreakInState(this);
+        var patrol  = new PatrolState(this);
+        var chase   = new ChaseState(this);
+
+        var graph = new SparseGraph<IState, IStateTransition>();
+        graph.AddEdge(breakIn, new KeyPressTransition.ConditionTransition(() => breakIn.Target == null || breakIn.Target.isBroken), patrol);
+        graph.AddEdge(breakIn, new KeyPressTransition.ConditionTransition(CanSeePlayer), chase);
+        graph.AddEdge(patrol,  new KeyPressTransition.ConditionTransition(CanSeePlayer), chase);
+        graph.AddEdge(chase,   new TimedTransition(chase.LostSightTimer), patrol);
+
+        _fsm = new FiniteStateMachine<IState, IStateTransition>(graph, breakIn);
+
     }
 
     public float MaxSpeed
@@ -61,38 +90,42 @@ public class Zombie : Entity
         }
         
         _repathTimer -= dt;
-        if (_repathTimer <= 0f)
-        {
-            _repathTimer = RepathInterval;
-            _path = _map.FindPath(Centre, _target.TargetPosition);
-
-
-            _pathIndex = Math.Min(2, Math.Max(0, _path.Count - 1));
-        }
-
-        if (_path.Count > 0)
-        {
-
-            while (_pathIndex < _path.Count - 1 && (
-                   Vector2.Distance(Centre, _path[_pathIndex]) < WaypointReachedDistance ||
-                   HasPassed(_path[_pathIndex], _path[_pathIndex + 1])))
-            {
-                _pathIndex++;
-            }
-            _waypoint.TargetPosition = _path[_pathIndex];
-        }
-        else
-        {
-            _waypoint.TargetPosition = _target.TargetPosition; 
-        }
         
+        _fsm.Update(dt);                    
+
         _agent.Update(gameTime);
+        `ResolveOverlaps();
+        
         Position = _agent.Position - Size.ToVector2() / 2f;
 
         if (_agent.Velocity.X < 0) _spriteEffects = SpriteEffects.FlipHorizontally;
         else if (_agent.Velocity.X > 0) _spriteEffects = SpriteEffects.None;
 
         base.Update(gameTime);
+    }
+
+    // Hard non-penetration: steering separation is only a soft push, so when zombies crowd
+    // a barricade they still stack. Push this zombie out of any it overlaps (half the overlap,
+    // since the other zombie does the same), but never into a wall.
+    private void ResolveOverlaps()
+    {
+        float minDistance = Size.X;
+        foreach (Zombie other in _allZombies)
+        {
+            if (other == this || !other.IsAlive) continue;
+
+            Vector2 away = _agent.Position - other.Agent.Position;
+            float distance = away.Length();
+            if (distance >= minDistance) continue;
+
+            if (distance < 0.001f)
+                away = new Vector2(Random.Shared.NextSingle() - 0.5f, Random.Shared.NextSingle() - 0.5f);
+
+            Vector2 push = Vector2.Normalize(away) * (minDistance - distance) * 0.5f;
+            Vector2 pushed = _agent.Position + push;
+            if (_map.IsWalkable(pushed))
+                _agent.Position = pushed;
+        }
     }
 
     private bool HasPassed(Vector2 waypoint, Vector2 next)
@@ -103,5 +136,41 @@ public class Zombie : Entity
     protected override void OnDeath()
     {
         Game.Components.Remove(this);
+    }
+
+    public bool CanSeePlayer()
+    {
+        return Vector2.Distance(Centre, _target.TargetPosition) < SightRange &&
+               _map.HasLineOfSight(Centre, _target.TargetPosition);
+    }
+    
+    public bool HasReached(Vector2 point) => Vector2.Distance(Centre, point) < LevelMap.TileSize / 2f;
+
+    public void MoveTo(Vector2 destination, float dt)
+    {
+        _repathTimer -= dt;
+        if (_repathTimer <= 0f || Vector2.Distance(destination, _destination) > LevelMap.TileSize)
+        {
+            _repathTimer = RepathInterval;
+            _destination = destination;
+            _path = _map.FindPath(Centre, destination);
+            _pathIndex = Math.Min(2, Math.Max(0, _path.Count - 1));
+        }
+
+        if (_path.Count > 0)
+        {
+            while (_pathIndex < _path.Count - 1 && (
+                       Vector2.Distance(Centre, _path[_pathIndex]) < WaypointReachedDistance ||
+                       HasPassed(_path[_pathIndex], _path[_pathIndex + 1])))
+            {
+                _pathIndex++;
+            }
+
+            _waypoint.TargetPosition = _path[_pathIndex];
+        }
+        else
+        {
+            _waypoint.TargetPosition = destination;
+        }
     }
 }

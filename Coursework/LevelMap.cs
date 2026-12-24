@@ -16,6 +16,7 @@ public class LevelMap
     public List<Vector2> ZombieSpawns = new();
     public List<Barricade> Barricades = new();
     public Vector2 PlayerSpawn;
+    public List<Vector2> PatrolPoints = new();
     public NavMesh NavMesh { get; set; }
     private NavMeshNode[,] _nodes;
     public Rectangle Bounds => new Rectangle(0, 0, Columns * TileSize, Rows * TileSize);
@@ -43,7 +44,9 @@ public class LevelMap
                         Obstacles.Add(new Obstacle(new Square(topLeft, TileSize)));
                         break;
                         
-                    
+                    case 'L':
+                        PatrolPoints.Add(centre);
+                        break;
                     case 'P':
                         PlayerSpawn = centre;
                         break;
@@ -140,5 +143,38 @@ public class LevelMap
     {
         if (!IsWalkable(from) || !IsWalkable(to)) return new List<Vector2>();
         return NavMesh.GetAStarPath((from, to));
+    }
+
+    public Barricade NearestBarricade(Vector2 from)
+    {
+        Barricade best = null;
+        float bestDistance = float.MaxValue;
+        foreach (Barricade b in Barricades)
+        {
+            if (b.isBroken) continue;
+            float d = Vector2.DistanceSquared(from, b.Bounds.Center.ToVector2());
+            if (d < bestDistance)
+            {
+                bestDistance = d;
+                best = b;
+            }
+            
+        }
+        return best;
+
+    }
+
+    public bool HasLineOfSight(Vector2 from, Vector2 to)
+    {
+        int steps = (int)(Vector2.Distance(from, to) / (TileSize / 4f));
+        for (int i = 1; i < steps; i++)
+        {
+            Vector2 p = Vector2.Lerp(from, to, i / (float)steps);
+            int c = (int)(p.X / TileSize), r = (int)(p.Y / TileSize);
+            if (c < 0 || c >= Columns || r < 0 || r >= Rows) return false;
+            if (Tiles[c, r] == Tile.TileType.WALL) return false;
+        }
+
+        return true;
     }
 }

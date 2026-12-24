@@ -19,11 +19,11 @@ namespace Coursework
             "####################",
             "#Z,,,,,,,,,,,,,,,,Z#",
             "#,,##B###########,,#",
-            "#,,#....#.......#,,#",
+            "#,,#L...#L......#,,#",
             "#,,#....#.......B,,#",
             "#Z,B..P.#.......B,Z#",
             "#,,#....###.....#,,#",
-            "#,,#............#,,#",
+            "#,,#L..........L#,,#",
             "#,,##############,,#",
             "#Z,,,,,,,,,,,,,,,,Z#",
             "####################",
@@ -201,6 +201,9 @@ namespace Coursework
             }
             if (_showPaths)
                 DrawZombiePaths();
+            
+            foreach (Zombie z in _waveManager.Zombies)
+                _spriteBatch.DrawString(_font, z.StateName, z.Position - new Vector2(0, 20), Color.Yellow);
             _spriteBatch.End();
             
             _spriteBatch.Begin();
@@ -230,6 +233,7 @@ namespace Coursework
         {
             foreach (Zombie zombie in _waveManager.Zombies)
             {
+                
                 List<Vector2> path = zombie.Path;
                 for (int i = 0; i < path.Count; i++)
                 {

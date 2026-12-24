@@ -18,6 +18,13 @@ namespace MGGameLibrary
             _oldKeyState = Keyboard.GetState().IsKeyDown(Key);
 
         }
+        
+        public class ConditionTransition : IStateTransition
+        {
+            private readonly Func<bool> _condition;
+            public ConditionTransition(Func<bool> condition) => _condition = condition;
+            public bool ToTransition() => _condition();
+        }
 
         public bool ToTransition()
         {

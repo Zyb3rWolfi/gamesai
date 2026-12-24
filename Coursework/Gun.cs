@@ -27,9 +27,14 @@ public class Gun : GameComponent
         if (IsReloading || _currentBullets <= 0) return null;
         
         _currentBullets--;
+        // Spawn from the player's centre. Spawning at the sprite's top edge put the bullet
+        // inside a wall when standing near one, so it was destroyed before it was ever drawn.
+        // Bullet.Position is the sprite's top-left, so offset by half its 25px size
+        // (the aim point too, so the shot still travels from the centre towards the mouse).
+        Vector2 halfBullet = new Vector2(12.5f, 12.5f);
         Bullet bullet = new Bullet(
-            new Vector2(Bounds.Center.X, Bounds.Top),
-            mousePosition,
+            Bounds.Center.ToVector2() - halfBullet,
+            mousePosition - halfBullet,
             Game);
         
         return bullet;

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace MGGameLibrary
 {
-    internal class FiniteStateMachine<TNode, TEdge>
+    public class FiniteStateMachine<TNode, TEdge>
         where TNode : IState
         where TEdge : IStateTransition
     {
