@@ -239,24 +239,41 @@ namespace MGGameLibrary.Shapes
 
         public override bool IntersectsCircle(Circle other, ref Vector2 collisionNormal)
         {
+            // Closest point on the box to the circle's centre
             float closestX = Math.Clamp(other.Centre.X, Position.X, Position.X + Size);
             float closestY = Math.Clamp(other.Centre.Y, Position.Y, Position.Y + Size);
-            Vector2 closestPoint = new Vector2(closestX, closestY);
+            Vector2 difference = other.Centre - new Vector2(closestX, closestY);
+            float distance = difference.Length();
 
-            Vector2 difference = other.Centre - closestPoint;
-            float distanceSquared = difference.LengthSquared();
-
-            if (distanceSquared <= other.Radius * other.Radius)
+            // Centre is OUTSIDE the box (normal case)
+            if (distance > 0.0001f)
             {
-                collisionNormal = difference != Vector2.Zero
-                    ? Vector2.Normalize(difference)
-                    : Vector2.UnitY;
+                if (distance >= other.Radius)                 // closest point is out of reach
+                {
+                    collisionNormal = Vector2.Zero;
+                    return false;
+                }
+
+                float depth = other.Radius - distance;
+                collisionNormal = difference / distance * depth;   // push circle away from the box
                 return true;
             }
 
-            collisionNormal = Vector2.Zero;
-            return false;
+            // Centre is INSIDE the box: push out through the nearest edge
+            float toLeft   = other.Centre.X - Position.X;
+            float toRight  = Position.X + Size - other.Centre.X;
+            float toTop    = other.Centre.Y - Position.Y;
+            float toBottom = Position.Y + Size - other.Centre.Y;
+            float nearest  = Math.Min(Math.Min(toLeft, toRight), Math.Min(toTop, toBottom));
+
+            if (nearest == toLeft)        collisionNormal = new Vector2(-(toLeft + other.Radius), 0);
+            else if (nearest == toRight)  collisionNormal = new Vector2(  toRight + other.Radius, 0);
+            else if (nearest == toTop)    collisionNormal = new Vector2(0, -(toTop + other.Radius));
+            else                          collisionNormal = new Vector2(0,   toBottom + other.Radius);
+
+            return true;
         }
+        
         public override bool IntersectsSquare(Square other, ref Vector2 collisionNormal)
         {
             Vector2 delta = other.Centre - Centre; // From the box towards the centre
@@ -265,10 +282,10 @@ namespace MGGameLibrary.Shapes
             float overlapX = halfSum - Math.Abs(delta.X);
             float overlapY = halfSum - Math.Abs(delta.Y);
 
-            if (overlapX <= 0f && overlapY <= 0f)
+            if (overlapX <= 0f || overlapY <= 0f)
             {
                 collisionNormal = Vector2.Zero;
-                return true;
+                return false;
             }
 
             if (overlapX < overlapY)                        // X is the shorter way out
