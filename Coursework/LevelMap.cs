@@ -42,8 +42,6 @@ public class LevelMap
                         Tiles[col, row] = Tile.TileType.WALL;
                         Obstacles.Add(new Obstacle(new Square(topLeft, TileSize)));
                         break;
-                        
-                    
                     case 'P':
                         PlayerSpawn = centre;
                         break;
@@ -76,7 +74,7 @@ public class LevelMap
         foreach (Barricade b in Barricades)
         {
             if (b.isBroken) continue;
-            float t = b.Health / b.MaxHealth;
+            float t = (float)b.Health / b.MaxHealth;
             sb.Draw(wall, b.Bounds, Color.Lerp(Color.Black, Color.SaddleBrown, t));
         }
     }

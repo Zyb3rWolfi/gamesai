@@ -9,7 +9,9 @@ namespace Coursework
 {
     internal class Player : Entity, ITargetable
     {
-        private float _speed = 5f;
+        private float MoveForce = 2500f;
+        private float Drag = 10f;
+        PhysicsObject _physicsObject;
         public Gun gun;
         private readonly LevelMap _map;
             
@@ -27,6 +29,7 @@ namespace Coursework
             gun = new Gun(Bounds, game);
             InvulnerabilityTime = 1f; // one hit per second while a zombie is touching you
             _map = map;
+            _physicsObject = new PhysicsObject(game, 1, Position);
         }
 
 
@@ -40,12 +43,25 @@ namespace Coursework
             if (keyboard.IsKeyDown(Keys.W)) movement.Y -= 1;
             if (keyboard.IsKeyDown(Keys.S)) movement.Y += 1;
 
-            Position.X += movement.X * _speed;
-            if (HitWall()) Position.X -= movement.X * _speed;
+            _physicsObject.Position = Position;
+            _physicsObject.ApplyForce(movement * MoveForce);
+            _physicsObject.ApplyForce(-_physicsObject.Velocity * Drag * _physicsObject._mass);
+            _physicsObject.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
 
-            Position.Y += movement.Y * _speed;
-            if (HitWall()) Position.Y -= movement.Y * _speed;
+            Vector2 oldPosition = Position;
+            Vector2 newPosition = _physicsObject.Position;
+            Vector2 velocity = _physicsObject.Velocity;
+            
 
+            Position.X = newPosition.X;
+            if (HitWall()) {Position.X = oldPosition.X; velocity.X = 0;}
+
+            Position.Y = newPosition.Y;
+            if (HitWall()) {Position.Y = oldPosition.Y; velocity.Y = 0;}
+            
+            _physicsObject.Velocity = velocity;
+            _physicsObject.Position = Position;
+            
             // Flip the sprite to face the direction of horizontal movement
             if (movement.X < 0) _spriteEffects = SpriteEffects.FlipHorizontally;
             else if (movement.X > 0) _spriteEffects = SpriteEffects.None;
