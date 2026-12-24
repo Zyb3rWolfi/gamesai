@@ -1,5 +1,4 @@
-﻿using System;
-using MGGameLibrary;
+﻿using MGGameLibrary;
 using MGGameLibrary.Agent;
 using MGGameLibrary.Shapes;
 using Microsoft.Xna.Framework;
@@ -10,15 +9,9 @@ namespace Coursework
 {
     internal class Player : Entity, ITargetable
     {
-        
-        // MOVEMENT VARIABLES
-        private Vector2 _velocity = Vector2.Zero;
-        private float _speed = 5f;
-        private float _maxSpeed = 300f;
-        private float _acceleration = 20f;
-        private float _deceleration = 18f;
-        
-        // OTHER VARIABLES
+        private float MoveForce = 2500f;
+        private float Drag = 10f;
+        PhysicsObject _physicsObject;
         public Gun gun;
         private readonly LevelMap _map;
             
@@ -29,42 +22,46 @@ namespace Coursework
             set => Position = value - Size.ToVector2() / 2f;
         }
         
-        // HITBOX
-        public override Shape Shape => new Circle(Centre, 25f);                                     
+        public override Shape Shape => new Circle(Centre, 25f); // 50px wide hitbox; sprite stays 100x100                                         
 
         public Player(Texture2D texture,LevelMap map ,Game game) : base(game, texture, new Vector2(100, 100), new Point(100, 100))
         {
             gun = new Gun(Bounds, game);
             InvulnerabilityTime = 1f; // one hit per second while a zombie is touching you
             _map = map;
+            _physicsObject = new PhysicsObject(game, 1, Position);
         }
 
 
         public override void Update(GameTime gameTime)
         {
-            // MOVEMENT
-            float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
             KeyboardState keyboard = Keyboard.GetState();
             Vector2 movement = Vector2.Zero;
-            
+
             if (keyboard.IsKeyDown(Keys.A)) movement.X -= 1;
             if (keyboard.IsKeyDown(Keys.D)) movement.X += 1;
             if (keyboard.IsKeyDown(Keys.W)) movement.Y -= 1;
             if (keyboard.IsKeyDown(Keys.S)) movement.Y += 1;
+
+            _physicsObject.Position = Position;
+            _physicsObject.ApplyForce(movement * MoveForce);
+            _physicsObject.ApplyForce(-_physicsObject.Velocity * Drag * _physicsObject._mass);
+            _physicsObject.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+
+            Vector2 oldPosition = Position;
+            Vector2 newPosition = _physicsObject.Position;
+            Vector2 velocity = _physicsObject.Velocity;
             
-            // Normalizing and lerping the velocity to make it more smoother and satisfying.`
-            if(movement != Vector2.Zero) movement.Normalize();
-            Vector2 targetVelocity = movement * _maxSpeed;
-            float rate = movement != Vector2.Zero ? _acceleration : _deceleration;
-            _velocity = Vector2.Lerp(_velocity, targetVelocity, 1f - MathF.Exp(-rate * dt));
 
+            Position.X = newPosition.X;
+            if (HitWall()) {Position.X = oldPosition.X; velocity.X = 0;}
 
-            Position.X += _velocity.X * dt;
-            if (HitWall()) { Position.X -= _velocity.X * dt; _velocity.X = 0; }
-
-            Position.Y += _velocity.Y * dt;
-            if (HitWall()) { Position.Y -= _velocity.Y * dt; _velocity.Y = 0; }
-
+            Position.Y = newPosition.Y;
+            if (HitWall()) {Position.Y = oldPosition.Y; velocity.Y = 0;}
+            
+            _physicsObject.Velocity = velocity;
+            _physicsObject.Position = Position;
+            
             // Flip the sprite to face the direction of horizontal movement
             if (movement.X < 0) _spriteEffects = SpriteEffects.FlipHorizontally;
             else if (movement.X > 0) _spriteEffects = SpriteEffects.None;

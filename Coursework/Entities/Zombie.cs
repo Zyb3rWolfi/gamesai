@@ -94,7 +94,7 @@ public class Zombie : Entity
         _fsm.Update(dt);                    
 
         _agent.Update(gameTime);
-        `ResolveOverlaps();
+        ResolveOverlaps();
         
         Position = _agent.Position - Size.ToVector2() / 2f;
 
