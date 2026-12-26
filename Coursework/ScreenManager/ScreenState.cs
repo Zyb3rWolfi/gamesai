@@ -5,8 +5,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using MGGameLibrary;
 
-namespace MGGameLibrary
+namespace Coursework
 {
     public abstract class ScreenState : DrawableGameComponent, IState
     {
@@ -28,7 +29,7 @@ namespace MGGameLibrary
         {
             GraphicsDevice.Clear(Color.Teal);
             _spriteBatch.Begin();
-            _spriteBatch.DrawString(Game.Content.Load<SpriteFont>("Title"), "Press Space to Start, C for Credits", new Vector2(100, 100), Color.White);
+            _spriteBatch.DrawString(Game.Content.Load<SpriteFont>("font"), "Press Space to Start, C for Credits", new Vector2(100, 100), Color.White);
             _spriteBatch.End();
         }
 

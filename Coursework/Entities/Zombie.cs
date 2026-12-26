@@ -97,6 +97,11 @@ public class Zombie : Entity
         ResolveOverlaps();
         
         Position = _agent.Position - Size.ToVector2() / 2f;
+        Vector2 velocity = _agent.Velocity;
+        ResolveWalls(ref velocity);
+        
+        _agent.Position = Centre;
+        _agent.Velocity = velocity;
 
         if (_agent.Velocity.X < 0) _spriteEffects = SpriteEffects.FlipHorizontally;
         else if (_agent.Velocity.X > 0) _spriteEffects = SpriteEffects.None;
@@ -172,5 +177,28 @@ public class Zombie : Entity
         {
             _waypoint.TargetPosition = destination;
         }
+    }
+    
+    
+    private void ResolveWalls(ref Vector2 velocity)
+    {
+        // Twice: in a corner, pushing out of one wall tile can push you into the next one
+        for (int i = 0; i < 2; i++)
+        {
+            foreach (Obstacle wall in _map.Obstacles)
+                PushOut(wall, ref velocity);
+        }
+    }
+
+    private void PushOut(ICollidable solid, ref Vector2 velocity)
+    {
+        Vector2 mtv = Vector2.Zero;
+        if (!CollidesWith(solid, ref mtv) || mtv == Vector2.Zero) return;   // THIS first → mtv moves the player
+
+        Position += mtv;                               // out of the wall
+
+        Vector2 n = Vector2.Normalize(mtv);            // points from wall towards player
+        float into = Vector2.Dot(velocity, n);         // negative = moving into the wall
+        if (into < 0) velocity -= into * n;            // remove only that part → slide along it
     }
 }

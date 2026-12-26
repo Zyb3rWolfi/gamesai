@@ -97,7 +97,7 @@ public class Bullet : GameComponent, ICollidable
         Position += (float)gameTime.ElapsedGameTime.TotalSeconds * Velocity;
     }
     
-    // Only answers "are we touching?" - what happens on a hit is decided in Game1
+    // Only answers "are we touching?" - what happens on a hit is decided in GameState
     public bool CollidesWith(ICollidable other)
     {
         Vector2 collisionNormal = Vector2.Zero;

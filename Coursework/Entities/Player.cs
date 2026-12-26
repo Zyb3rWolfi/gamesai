@@ -48,25 +48,22 @@ namespace Coursework
             _physicsObject.ApplyForce(-_physicsObject.Velocity * Drag * _physicsObject._mass);
             _physicsObject.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
 
-            Vector2 oldPosition = Position;
-            Vector2 newPosition = _physicsObject.Position;
+            Position = _physicsObject.Position;
             Vector2 velocity = _physicsObject.Velocity;
             
-
-            Position.X = newPosition.X;
-            if (HitWall()) {Position.X = oldPosition.X; velocity.X = 0;}
-
-            Position.Y = newPosition.Y;
-            if (HitWall()) {Position.Y = oldPosition.Y; velocity.Y = 0;}
+            
+            ResolveWalls(ref velocity);
             
             _physicsObject.Velocity = velocity;
             _physicsObject.Position = Position;
+            
             
             // Flip the sprite to face the direction of horizontal movement
             if (movement.X < 0) _spriteEffects = SpriteEffects.FlipHorizontally;
             else if (movement.X > 0) _spriteEffects = SpriteEffects.None;
 
             gun.Bounds = Bounds;
+            gun.Update(gameTime);
             
 
             base.Update(gameTime);
@@ -85,6 +82,31 @@ namespace Coursework
                 if (!b.isBroken && b.CollidesWith(this, ref normal)) return true;
             }
             return false;
+        }
+        
+        private void ResolveWalls(ref Vector2 velocity)
+        {
+            // Twice: in a corner, pushing out of one wall tile can push you into the next one
+            for (int i = 0; i < 2; i++)
+            {
+                foreach (Obstacle wall in _map.Obstacles)
+                    PushOut(wall, ref velocity);
+
+                foreach (Barricade b in _map.Barricades)
+                    if (!b.isBroken) PushOut(b, ref velocity);
+            }
+        }
+
+        private void PushOut(ICollidable solid, ref Vector2 velocity)
+        {
+            Vector2 mtv = Vector2.Zero;
+            if (!CollidesWith(solid, ref mtv) || mtv == Vector2.Zero) return;   // THIS first → mtv moves the player
+
+            Position += mtv;                               // out of the wall
+
+            Vector2 n = Vector2.Normalize(mtv);            // points from wall towards player
+            float into = Vector2.Dot(velocity, n);         // negative = moving into the wall
+            if (into < 0) velocity -= into * n;            // remove only that part → slide along it
         }
     }
 }

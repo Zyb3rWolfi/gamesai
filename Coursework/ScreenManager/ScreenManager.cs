@@ -1,15 +1,10 @@
-﻿using Microsoft.Xna.Framework;
+﻿using MGGameLibrary;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace MGGameLibrary
+namespace Coursework
 {
-    internal class ScreenManager : DrawableGameComponent
+    public class ScreenManager : DrawableGameComponent
     {
         private FiniteStateMachine<ScreenState, IStateTransition> _fsm;
 
@@ -17,12 +12,15 @@ namespace MGGameLibrary
 
         public ScreenManager(Game game) : base(game)
         {
-            Texture2D lightBulb = Game.Content.Load<Texture2D>("lightBulb");
-            Texture2D logo = Game.Content.Load<Texture2D>("AjaniLink");
-            SpriteFont font = Game.Content.Load<SpriteFont>("Title");
+            //Texture2D lightBulb = Game.Content.Load<Texture2D>("lightBulb");
+            Texture2D logo = Game.Content.Load<Texture2D>("flash");
+            SpriteFont font = Game.Content.Load<SpriteFont>("font");
 
             FlashScreenState flashScreen = new(1, logo, Game);
+            GameOverState gameOver = new(Game, font);
             TitleScreenState titleScreen = new(Game, font);
+            GameState gameState = new(Game);
+            
             KeyPressTransition pressC = new(Keys.C);
             KeyPressTransition pressP = new(Keys.P);
             KeyPressTransition pressSpace = new(Keys.Space);
@@ -32,6 +30,12 @@ namespace MGGameLibrary
             SparseGraph<ScreenState, IStateTransition> graph = new();
 
             graph.AddEdge(flashScreen, timedFlashScreenTransition, titleScreen);
+            graph.AddEdge(titleScreen, pressSpace, gameState);
+
+            KeyPressTransition.ConditionTransition playerDied = new(() => gameState.IsPlayerDead);
+            graph.AddEdge(gameState, playerDied, gameOver);
+            graph.AddEdge(gameState, pressC, gameOver);
+            graph.AddEdge(gameOver, pressP, titleScreen);
 
 
             _fsm = new FiniteStateMachine<ScreenState, IStateTransition>(graph, flashScreen);
