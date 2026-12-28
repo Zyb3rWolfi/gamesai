@@ -27,7 +27,7 @@ internal class WaveManager : GameComponent
     public float TimeUntilNextWave => Math.Max(0f, _waveDelayTimer);
 
     // Tuning
-    public int BaseZombieCount { get; set; } = 3;
+    public int BaseZombieCount { get; set; } = 100;
     public int ZombiesAddedPerWave { get; set; } = 2;
     public float SpawnInterval { get; set; } = 1.0f;     // seconds between individual spawns
     public float TimeBetweenWaves { get; set; } = 4.0f;  // break after a wave is cleared

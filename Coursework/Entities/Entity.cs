@@ -23,7 +23,7 @@ public abstract class Entity : DrawableGameComponent, ICollidable
     protected SpriteBatch _spriteBatch;
     protected SpriteEffects _spriteEffects = SpriteEffects.None;
 
-    protected Entity(Game game, Texture2D texture2D, Vector2 position, Point size, int maxHealth = 100) : base(game)
+    protected Entity(Game game, Texture2D texture2D, Vector2 position, Point size, int maxHealth = 5000000) : base(game)
     {
         _texture2D = texture2D;
         _spriteBatch = new SpriteBatch(game.GraphicsDevice);

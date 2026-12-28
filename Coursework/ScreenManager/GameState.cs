@@ -191,6 +191,7 @@ namespace Coursework
                 for (int j = i + 1; j < zombies.Count; j++)
                 {
                         zombies[i].PushAway(zombies[j]);
+                        zombies[i].PushAwayPlayer( _player);
                 }
             }
         }

@@ -7,7 +7,7 @@ using Microsoft.Xna.Framework.Input;
 
 namespace Coursework
 {
-    internal class Player : Entity, ITargetable
+    public class Player : Entity, ITargetable
     {
         private float MoveForce = 2500f;
         private float Drag = 10f;

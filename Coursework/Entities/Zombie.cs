@@ -204,4 +204,19 @@ public class Zombie : Entity
 
         }
     }
+
+    public void PushAwayPlayer(Player player)
+    {
+        Vector2 mtv = Position - player.Position;
+        
+        if (!CollidesWith(player, ref mtv) || mtv == Vector2.Zero) return;
+        
+        Vector2 n = Vector2.Normalize(mtv);
+        float approach = Vector2.Dot(_agent.Velocity, n);
+        
+        if (approach < 0)
+        {
+            _agent.Velocity -= n * approach * 0.5f;
+        }
+    }
 }
