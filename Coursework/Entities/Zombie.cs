@@ -94,7 +94,6 @@ public class Zombie : Entity
         _fsm.Update(dt);                    
 
         _agent.Update(gameTime);
-        ResolveOverlaps();
         
         Position = _agent.Position - Size.ToVector2() / 2f;
         Vector2 velocity = _agent.Velocity;
@@ -108,30 +107,7 @@ public class Zombie : Entity
 
         base.Update(gameTime);
     }
-
-    // Hard non-penetration: steering separation is only a soft push, so when zombies crowd
-    // a barricade they still stack. Push this zombie out of any it overlaps (half the overlap,
-    // since the other zombie does the same), but never into a wall.
-    private void ResolveOverlaps()
-    {
-        float minDistance = Size.X;
-        foreach (Zombie other in _allZombies)
-        {
-            if (other == this || !other.IsAlive) continue;
-
-            Vector2 away = _agent.Position - other.Agent.Position;
-            float distance = away.Length();
-            if (distance >= minDistance) continue;
-
-            if (distance < 0.001f)
-                away = new Vector2(Random.Shared.NextSingle() - 0.5f, Random.Shared.NextSingle() - 0.5f);
-
-            Vector2 push = Vector2.Normalize(away) * (minDistance - distance) * 0.5f;
-            Vector2 pushed = _agent.Position + push;
-            if (_map.IsWalkable(pushed))
-                _agent.Position = pushed;
-        }
-    }
+    
 
     private bool HasPassed(Vector2 waypoint, Vector2 next)
     {
@@ -200,5 +176,32 @@ public class Zombie : Entity
         Vector2 n = Vector2.Normalize(mtv);            // points from wall towards player
         float into = Vector2.Dot(velocity, n);         // negative = moving into the wall
         if (into < 0) velocity -= into * n;            // remove only that part → slide along it
+    }
+
+    public void PushAway(Zombie other)
+    {
+        // Getting the mtv
+        Vector2 mtv = Position - other.Position;
+        
+        // A quick collision check to see if they are colliding
+        if (!CollidesWith(other, ref mtv) || mtv == Vector2.Zero) return;   
+        
+        // The normal aka the direction 
+        Vector2 n = Vector2.Normalize(mtv);
+        
+        // Relative velocity of the two agents.
+        Vector2 vRel = _agent.Velocity - other._agent.Velocity;
+        
+        // How much they are approaching each other.
+        float approach = Vector2.Dot(vRel, n);
+        
+        // If they are approaching each other, push them away.
+        float change = approach * 0.5f;
+        if (approach < 0)
+        {
+            _agent.Velocity -= n * change;
+            other._agent.Velocity += n * change;
+
+        }
     }
 }

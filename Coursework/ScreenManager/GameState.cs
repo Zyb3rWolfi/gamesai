@@ -143,6 +143,7 @@ namespace Coursework
 
         private void HandleCollisions()
         {
+            List<Zombie> zombies = _waveManager.Zombies;
             Vector2 collisionNormal = Vector2.Zero;
             
             for (int i = _bullets.Count - 1; i >= 0; i--)
@@ -182,6 +183,14 @@ namespace Coursework
                 if (zombie.IsAlive && _player.IsAlive && zombie.CollidesWith(_player, ref collisionNormal))
                 {
                     _player.TakeDamage(25);
+                }
+            }
+            
+            for (int i = 0; i < zombies.Count; i++)
+            {
+                for (int j = i + 1; j < zombies.Count; j++)
+                {
+                        zombies[i].PushAway(zombies[j]);
                 }
             }
         }
